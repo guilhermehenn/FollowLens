@@ -18,7 +18,7 @@ class Distribuicao(unittest.TestCase):
         pasta = tempfile.TemporaryDirectory()
         cls.addClassCleanup(pasta.cleanup)
         cls.raiz = Path(pasta.name) / "Teste de distribuição"
-        for nome in ("tools/build.py", "docs/USO.md", "FollowLens.command", "FollowLens.bat", "FollowLens.sh"):
+        for nome in ("tools/build.py", "docs/USO.md", "FollowLens.command", "FollowLens.bat", "FollowLens.sh", "LICENSE"):
             (cls.raiz / nome).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / nome, cls.raiz / nome)
         shutil.copytree(ROOT / "src/followlens", cls.raiz / "src/followlens")
@@ -38,7 +38,7 @@ class Distribuicao(unittest.TestCase):
         self.assertEqual((self.raiz / "dist/SHA256SUMS").read_text(encoding="ascii"),
                          f"{soma}  {self.pacote.name}\n")
         nomes = ["followlens.py", "FollowLens.bat", "FollowLens.command",
-                 "FollowLens.sh", "README.md", "Inter-OFL.txt"]
+                 "FollowLens.sh", "README.md", "Inter-OFL.txt", "LICENSE"]
         with ZipFile(self.pacote) as zipfile:
             self.assertCountEqual(zipfile.namelist(), ["FollowLens/" + n for n in nomes])
             self.assertEqual(zipfile.read("FollowLens/followlens.py"),

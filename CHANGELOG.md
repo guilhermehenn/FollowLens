@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.1.5 · 19 de dezembro de 2026
+
+- O FollowLens passa a ter a licença MIT. O arquivo `LICENSE` está no repositório e no pacote portátil, e o `pyproject.toml` informa a licença, o autor e os endereços do projeto.
+- O README principal agora está em inglês, com a versão em português em `README.pt-BR.md`. O link de download sempre leva à versão mais recente.
+- Os guias de contribuição e de segurança estão em inglês. O de segurança aponta direto para o relato privado de falhas.
+- O programa não muda: a análise e o relatório são os mesmos da 1.1.4.
+
 ## 1.1.4 · 19 de dezembro de 2026
 
 - Sem origem explícita, o FollowLens exige entrada e saída de terminal interativas. Ao redirecionar qualquer uma delas, a execução pede um caminho e termina com código 2, sem abrir o seletor nem gerar HTML.

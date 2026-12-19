@@ -1,10 +1,10 @@
-# Como contribuir com o FollowLens
+# Contributing to FollowLens
 
-Para relatar um erro, anote o sistema operacional, a versão do Python, a versão do FollowLens e os passos para reproduzi-lo com dados fictícios. Se houver risco de exposição de dados, consulte [SECURITY.md](SECURITY.md).
+To report a bug, note your operating system, Python version and FollowLens version, and the steps to reproduce it with made-up data. If the problem could expose personal data, read [SECURITY.md](SECURITY.md) first. Issues and pull requests in English or Portuguese are welcome.
 
-## Ambiente de desenvolvimento
+## Development environment
 
-Use Python 3.10 ou mais recente. O gerador, os testes em Python e o empacotamento portátil usam apenas a biblioteca padrão. No Windows, substitua `python3` por `py -3`.
+Use Python 3.10 or newer. The generator, the Python tests and the portable build use only the standard library. On Windows, replace `python3` with `py -3`.
 
 ```sh
 python3 followlens.py --demo --abrir
@@ -12,13 +12,13 @@ python3 -I -B -m unittest discover -s tests -v
 python3 -I -B tools/build.py
 ```
 
-Para repetir os testes com o script portátil no Linux ou macOS, execute na raiz do projeto.
+To run the tests again against the portable script on Linux or macOS, run this from the project root:
 
 ```sh
 FOLLOWLENS_SCRIPT=dist/followlens.py python3 -I -B -m unittest discover -s tests -v
 ```
 
-No PowerShell, use os comandos abaixo.
+In PowerShell, use these commands:
 
 ```powershell
 $env:FOLLOWLENS_SCRIPT = "dist/followlens.py"
@@ -26,21 +26,21 @@ py -3 -I -B -m unittest discover -s tests -v
 Remove-Item Env:FOLLOWLENS_SCRIPT
 ```
 
-O comando de montagem verifica os seis arquivos e as permissões do ZIP antes de gravar a soma SHA-256. Para conferir uma cópia baixada em relação ao código da mesma versão, execute `python3 -I -B tools/build.py --verificar "caminho/FollowLens-1.1.4.zip"`. O verificador compara o conteúdo dos arquivos, sem descompactá-los no disco nem executá-los. Use também o SHA-256 publicado para conferir os bytes do ZIP inteiro.
+The build command checks the seven files and the ZIP permissions before writing the SHA-256 checksum. To check a downloaded copy against the source code of the same version, run `python3 -I -B tools/build.py --verificar "path/FollowLens-X.Y.Z.zip"`. The checker compares the file contents without extracting or running them. Also use the published SHA-256 to check the bytes of the whole ZIP.
 
-O GitHub Actions executa as duas baterias em Linux, macOS e Windows com Python 3.10 e 3.14. As rotinas próprias de um sistema ficam marcadas como ignoradas nos demais. A automação roda em alterações na `main`, tags com prefixo `v`, pull requests e acionamento manual. As ações estão fixadas por revisão. Revise as propostas semanais do Dependabot antes de mesclá-las.
+GitHub Actions runs both test suites on Linux, macOS and Windows with Python 3.10 and 3.14. Tests that only apply to one system are marked as skipped on the others. The workflow runs on changes to `main`, tags starting with `v`, pull requests and manual runs. The actions are pinned to a commit. Review Dependabot's weekly pull requests before merging them.
 
-Os testes usam dados fictícios. Nenhum teste requer que você escolha uma exportação pessoal. Para verificar o modo sem entrada separadamente, execute `python3 -I -B -X utf8 -m unittest discover -s tests -p test_cli.py -k entrada -v`. As chamadas sem origem devem sair com código 2 quando a entrada ou a saída estiver redirecionada. No Windows, NUL pode responder positivamente a `isatty()`. A detecção confirma o console com [GetConsoleMode](https://learn.microsoft.com/en-us/windows/console/getconsolemode). Veja a [documentação de stdin do Python](https://docs.python.org/3/library/sys.html#sys.stdin).
+The tests use made-up data, and none of them asks you to pick a personal export. To check the no-input mode on its own, run `python3 -I -B -X utf8 -m unittest discover -s tests -p test_cli.py -k entrada -v`. Calls without a source must exit with code 2 when input or output is redirected. On Windows, NUL may report `isatty()` as true, so the detection confirms the console with [GetConsoleMode](https://learn.microsoft.com/en-us/windows/console/getconsolemode). See the [Python documentation on stdin](https://docs.python.org/3/library/sys.html#sys.stdin).
 
-## Desempenho e interface
+## Performance and interface
 
-A medição usa uma exportação fictícia temporária. O tempo inclui uma execução completa do Python até a gravação do HTML. O gerador do ZIP fica fora da medição. Para comparar duas versões no mesmo ambiente, passe os caminhos dos dois scripts ao final do comando.
+The benchmark uses a temporary made-up export. The time covers a full Python run up to writing the HTML. Building the test ZIP is not measured. To compare two versions in the same environment, pass the paths of both scripts at the end of the command.
 
 ```sh
 python3 -I -B tools/benchmark.py --perfis 50000 --repeticoes 5
 ```
 
-O teste opcional da interface usa Node.js e Playwright Core. Na revisão foi usado Playwright Core 1.66.1. O programa distribuído dispensa ambos. Instale as ferramentas apenas no ambiente de desenvolvimento.
+The optional interface test uses Node.js and Playwright Core. Version 1.66.1 of Playwright Core was used in the last review. The released program needs neither of them, so install them only in your development environment.
 
 ```sh
 npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.66.1
@@ -48,28 +48,30 @@ npx playwright-core install firefox webkit
 node tests/browser.cjs firefox webkit
 ```
 
-O teste cria dados descartáveis, intercepta tentativas de conexão HTTP e confere impressão, modo sem JavaScript, teclado, filtros e larguras de 320 a 1440 px. Use a variável `FOLLOWLENS_LARGE=1` para incluir o relatório com 200 mil perfis e verificar a contagem nos pontos de quebra da interface. As variáveis `PYTHON`, `FOLLOWLENS_SCRIPT` e `BROWSER_PATH` permitem escolher o Python, o gerador e o executável de um único navegador.
+The test creates throwaway data, blocks HTTP connection attempts and checks printing, the no-JavaScript mode, the keyboard, the filters and widths from 320 to 1440 px. Set `FOLLOWLENS_LARGE=1` to include the report with 200,000 profiles and check the counters at the interface breakpoints. The `PYTHON`, `FOLLOWLENS_SCRIPT` and `BROWSER_PATH` variables choose the Python, the generator and the executable of a single browser.
 
-## Onde alterar
+## Where to change things
 
-| Caminho | Responsabilidade |
+| Path | Responsibility |
 | --- | --- |
-| `followlens.py` | Início pelo código-fonte, sem instalação. |
-| `src/followlens/cli.py` e `terminal.py` | Argumentos, menu, mensagens e apresentação no terminal. |
-| `src/followlens/reader.py` | Descoberta e leitura seletiva de ZIP ou pasta, JSON e limites. |
-| `src/followlens/profiles.py` | Normalização de identificadores, rótulos, nomes e datas. |
-| `src/followlens/model.py` | Tipos, comparação entre listas, contagens e marcação de resultado parcial. |
-| `src/followlens/report.py` e `web/` | Gravação do relatório, marcação, CSS, JavaScript e fontes. |
-| `src/followlens/demo.py` | Dados fictícios usados na demonstração. |
-| `tests/` | Testes de ponta a ponta com arquivos temporários. |
-| `tools/benchmark.py` | Geração de dados fictícios e medição da CLI. |
-| `tools/build.py` | Montagem da distribuição portátil a partir de arquivos explícitos. |
+| `followlens.py` | Runs from the source code, without installing. |
+| `src/followlens/cli.py` and `terminal.py` | Arguments, menu, messages and terminal output. |
+| `src/followlens/reader.py` | Finding and selectively reading the ZIP or folder, JSON and limits. |
+| `src/followlens/profiles.py` | Normalizing usernames, labels, names and dates. |
+| `src/followlens/model.py` | Types, list comparison, counts and partial-result flags. |
+| `src/followlens/report.py` and `web/` | Writing the report, markup, CSS, JavaScript and fonts. |
+| `src/followlens/demo.py` | Made-up data used in the demo. |
+| `tests/` | End-to-end tests with temporary files. |
+| `tools/benchmark.py` | Made-up data generation and CLI timing. |
+| `tools/build.py` | Builds the portable package from an explicit list of files. |
 
-Edite os arquivos em `src/`. A montagem grava os artefatos da versão atual em `dist/`. Ao modificar `ReportRow`, confira também a leitura das tuplas em `web/report.js` e a lista sem JavaScript. Ao criar módulos ou recursos novos, revise a lista de entradas em `tools/build.py`. Atualize a versão em `src/followlens/__init__.py`, o teste de versão, as prévias e o histórico quando preparar uma nova versão.
+Edit the files in `src/`. The build writes the current version's files to `dist/`. When you change `ReportRow`, also check how `web/report.js` reads the tuples and the no-JavaScript list. When you add modules or resources, update the list of entries in `tools/build.py`. For a new version, update the version in `src/followlens/__init__.py`, the version tests, the title of `docs/USO.md`, the screenshots and the changelog.
 
-## Antes de abrir uma solicitação de alteração
+The interface, the usage guide and the changelog are written in Brazilian Portuguese. Keep new interface text in Portuguese.
 
-- Use perfis inventados nos exemplos, nos testes e nas capturas de tela.
-- Execute os testes nas duas distribuições. Se mudar a interface, confira uma tela estreita, uma larga, a navegação por teclado e os temas claro e escuro.
-- Verifique no modo de demonstração as quatro abas, a busca, a ordenação e a paginação. Para mudanças no terminal, confira também `--simples` e `--sem-cor`.
-- Revise o conteúdo que entrará no Git. Use `git diff --cached --check` e `git diff --cached --stat` antes de criar o commit.
+## Before opening a pull request
+
+- Use made-up profiles in examples, tests and screenshots.
+- Run the tests on both builds. If you change the interface, check a narrow screen, a wide one, keyboard navigation and the light and dark themes.
+- In demo mode, check the four tabs, search, sorting and pagination. For terminal changes, also check `--simples` and `--sem-cor`.
+- Review what goes into Git. Run `git diff --cached --check` and `git diff --cached --stat` before committing.

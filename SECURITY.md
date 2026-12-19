@@ -1,17 +1,21 @@
-# Segurança e privacidade
+# Security and privacy
 
-## Dados pessoais
+## Personal data
 
-O ZIP do Instagram pode incluir outras informações da conta além das listas de conexões. Mantenha a exportação e o HTML em uma pasta privada, fora do repositório. O relatório é um arquivo legível, sem criptografia. Quem receber uma cópia poderá consultar todas as listas, inclusive as que estiverem ocultas por filtros. A impressão e a exportação do navegador para PDF também contêm todos os perfis disponíveis.
+Your Instagram ZIP may include other account information besides the connection lists. Keep the export and the HTML report in a private folder, outside any repository. The report is a readable, unencrypted file. Anyone who gets a copy can see every list, including profiles hidden by filters. Printing the page, or saving it as a PDF from the browser, also includes every available profile.
 
-O programa lê listas JSON de uma única exportação por vez. Os links de perfil são construídos a partir de identificadores validados. O relatório incorpora os recursos locais e restringe o JavaScript ao código do próprio gerador. A demonstração usa dados fictícios e desativa os links externos.
+The program reads JSON lists from one export at a time. Profile links are built only from validated usernames. The report embeds its local resources and only allows the JavaScript written by the generator itself. The demo uses made-up data and turns off external links.
 
-## Comunicação de vulnerabilidades
+## Supported versions
 
-Use o canal privado de segurança do repositório, caso esteja habilitado. Se ele não estiver disponível, solicite ao mantenedor um meio de contato privado antes de transmitir detalhes sensíveis. Evite publicar detalhes de exploração em uma issue aberta.
+Only the [latest release](https://github.com/guilhermehenn/FollowLens/releases/latest) receives fixes.
 
-Informe a versão do FollowLens, o sistema, o Python, o comportamento observado e o impacto. Para demonstrar o caso, use somente dados inventados. Remova nomes de usuário, caminhos pessoais, códigos, credenciais e capturas da conta real.
+## Reporting a vulnerability
 
-## Arquivos de distribuição
+Please use private reporting: open the **Security** tab and click **Report a vulnerability** ([direct link](https://github.com/guilhermehenn/FollowLens/security/advisories/new)). Only the maintainer sees the report. Please don't post exploit details in a public issue. Reports in English or Portuguese are welcome.
 
-A montagem inclui os arquivos definidos em `tools/build.py`. Antes de compartilhar uma distribuição, confira a lista de arquivos dentro do ZIP e verifique o resultado das duas baterias de testes. O arquivo `SHA256SUMS` permite comparar a integridade do ZIP com a cópia gerada.
+Include the FollowLens version, your operating system, the Python version, what happened and the impact. Use only made-up data to demonstrate the problem. Remove usernames, personal paths, codes, credentials and screenshots of a real account.
+
+## Release files
+
+The package contains the files listed in `tools/build.py`. Before sharing a build, check the list of files inside the ZIP and the results of both test runs. The `SHA256SUMS` file lets you check that the ZIP matches the build.

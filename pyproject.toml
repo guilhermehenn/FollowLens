@@ -1,14 +1,22 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "followlens"
 dynamic = ["version"]
-description = "Relatórios locais das suas conexões no Instagram."
+description = "Local, offline reports of your Instagram connections."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "src/followlens/web/Inter-OFL.txt"]
+authors = [{ name = "Guilherme Henn" }]
 requires-python = ">=3.10"
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/guilhermehenn/FollowLens"
+Releases = "https://github.com/guilhermehenn/FollowLens/releases"
+Issues = "https://github.com/guilhermehenn/FollowLens/issues"
 
 [project.scripts]
 followlens = "followlens.cli:main"

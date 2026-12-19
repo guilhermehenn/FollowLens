@@ -140,7 +140,7 @@ finally:
                 self.assertIn("todas as listas, mesmo com filtros", html)
 
     def test_versao(self):
-        self.assertEqual(self.executar("--versao").stdout.strip(), "FollowLens 1.1.4")
+        self.assertEqual(self.executar("--versao").stdout.strip(), "FollowLens 1.1.5")
 
     def test_ajuda(self):
         text = self.executar("--ajuda").stdout
@@ -186,7 +186,7 @@ sys.argv = sys.argv[1:]
         self.assertIn("Demonstração pronta", result.stdout)
         self.assertIn(dest, result.stdout)
         html = (self.work / dest).read_text(encoding="utf-8")
-        self.assertIn('name="generator" content="FollowLens 1.1.4"', html)
+        self.assertIn('name="generator" content="FollowLens 1.1.5"', html)
         self.assertIn("perfis são fictícios", html)
         self.assertNotIn('<a class="profile"', html)
         self.assertNotRegex(html, r'(?:src|href)="https?://')

@@ -103,6 +103,7 @@ def package_files(release: str) -> dict[str, bytes]:
         "FollowLens.sh": (ROOT / "FollowLens.sh").read_bytes(),
         "README.md": (ROOT / "docs" / "USO.md").read_bytes(),
         "Inter-OFL.txt": (SRC / "web" / "Inter-OFL.txt").read_bytes(),
+        "LICENSE": (ROOT / "LICENSE").read_bytes(),
     }
 
 

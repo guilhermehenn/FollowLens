@@ -1,4 +1,4 @@
-# FollowLens 1.1.4
+# FollowLens 1.1.5
 
 Transforme sua exportação do Instagram em um relatório HTML com quatro listas de conexões. Os dados ficam no computador. O programa dispensa senha, login e instalação de bibliotecas pelo pip.
 
@@ -89,4 +89,4 @@ O programa encerra com código 0 no sucesso ou cancelamento do menu, 2 em erros 
 - **JSON inválido** — uma chave repetida dentro do mesmo objeto pode ocultar dados. Use a exportação original. Perfis repetidos em registros separados continuam sendo contados uma única vez.
 - **Limites de leitura** — 64 MiB por parte, 128 MiB nas listas selecionadas, 200 mil registros antes da remoção de duplicatas, 2 mil partes e 250 mil entradas no ZIP ou diretório. A leitura de pastas alcança até oito níveis. Itens inválidos em listas de perfis também entram na contagem.
 
-A fonte Inter está sob a SIL Open Font License 1.1. A licença acompanha o pacote e o HTML.
+O FollowLens é distribuído sob a licença MIT, no arquivo `LICENSE`. A fonte Inter está sob a SIL Open Font License 1.1. As duas licenças acompanham o pacote, e a da fonte também acompanha o HTML.
