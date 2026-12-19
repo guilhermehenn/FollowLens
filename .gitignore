@@ -1,0 +1,41 @@
+# Exportações, relatórios e arquivos privados
+*.[Zz][Ii][Pp]
+*.[Jj][Ss][Oo][Nn]
+*.[Hh][Tt][Mm]
+*.[Hh][Tt][Mm][Ll]
+!src/followlens/web/report.html
+*.[Cc][Ss][Vv]
+*.[Ll][Oo][Gg]
+instagram-*/
+connections/
+followers_and_following/
+exportacoes/
+private/
+media/
+.env
+.env.*
+
+# Python, distribuições e ferramentas
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.coverage*
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Sistema e editores
+.DS_Store
+__MACOSX/
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Testes opcionais de interface
+node_modules/

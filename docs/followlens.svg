@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 36 36">
+  <title>FollowLens</title>
+  <rect width="36" height="36" rx="10" fill="#141621"/>
+  <circle cx="14" cy="16" r="8" stroke="#66e1e9" fill="none" stroke-width="2.5"/>
+  <circle cx="21" cy="16" r="8" stroke="#ac9aff" fill="none" stroke-width="2.5"/>
+  <path d="m26.8 21.8 4 4" stroke="#ac9aff" stroke-linecap="round" stroke-width="2.5"/>
+  <path d="M17.5 8.8a8 8 0 0 1 0 14.4" fill="none" stroke="#66e1e9" stroke-width="2.5"/>
+</svg>

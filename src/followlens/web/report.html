@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{{HASH}}'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="generator" content="FollowLens {{VERSION}}">
+<title>FollowLens · {{ACCOUNT}} · {{DATE_BR}}</title>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <symbol id="date" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15.5" rx="3"/><path d="M7.5 3v5M16.5 3v5M3.5 10.5h17"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.7 14.2A9 9 0 0 1 9.8 3.3a9 9 0 1 0 10.9 10.9Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="entrando" viewBox="0 0 24 24"><circle cx="8.3" cy="7.3" r="3.6"/><path d="M2 20v-1.4a4.5 4.5 0 0 1 4.5-4.5h3.6a4.5 4.5 0 0 1 4.5 4.5V20m7.4-9h-7m3.1-3.1L15 11l3.1 3.1"/></symbol>
+    <symbol id="saindo" viewBox="0 0 24 24"><circle cx="8.3" cy="7.3" r="3.6"/><path d="M2 20v-1.4a4.5 4.5 0 0 1 4.5-4.5h3.6a4.5 4.5 0 0 1 4.5 4.5V20m.4-9h7m-3.1-3.1L22 11l-3.1 3.1"/></symbol>
+    <symbol id="relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.8 2.3"/></symbol>
+    <symbol id="estrela" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1.3" d="M11.15 3.2a.94.94 0 0 1 1.7 0l2.4 5 5.44.78a.95.95 0 0 1 .52 1.62l-3.94 3.85.93 5.42a.95.95 0 0 1-1.38 1L12 18.31l-4.82 2.55a.95.95 0 0 1-1.38-1l.93-5.42-3.94-3.85a.95.95 0 0 1 .52-1.62l5.44-.78Z"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="x-small" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="sort" viewBox="0 0 24 24"><path d="M8 20V4m0 0L4 8m4-4 4 4M16 4v16m0 0-4-4m4 4 4-4"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4.3v2.2"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+  </defs>
+</svg>
+<header class="top">
+  <div class="shell bar">
+    <div class="identity">
+      <svg class="ig" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#141621"/>
+        <circle cx="14" cy="16" r="8" stroke="#66e1e9" fill="none" stroke-width="2.5"/>
+        <circle cx="21" cy="16" r="8" stroke="#ac9aff" fill="none" stroke-width="2.5"/>
+        <path d="m26.8 21.8 4 4" stroke="#ac9aff" stroke-linecap="round" stroke-width="2.5"/>
+        <path d="M17.5 8.8a8 8 0 0 1 0 14.4" fill="none" stroke="#66e1e9" stroke-width="2.5"/>
+      </svg>
+      <span class="brand">FollowLens<span class="version">v{{VERSION}}</span></span><span aria-hidden="true" class="slash">/</span>
+      <span class="account">{{ACCOUNT}}</span>
+    </div>
+    <div class="topright">
+      <div class="asof" title="{{DATE_LABEL}}{{DATE_SHORT}}"><svg class="i" aria-hidden="true"><use href="#date"/></svg><span><span class="label-date">{{DATE_LABEL}}</span><time datetime="{{DATE_ISO}}">{{DATE_SHORT}}</time></span></div>
+      <button type="button" class="theme interactive" id="theme" aria-label="Alternar tema" title="Alternar tema">
+        <svg class="i moon" aria-hidden="true"><use href="#moon"/></svg><svg class="i sun" aria-hidden="true"><use href="#sun"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <div class="intro">
+    <h1 tabindex="-1">Minhas conexões</h1>
+    <p class="stats"><span data-count="{{FOLLOWERS}}"><strong>{{FOLLOWERS}}</strong> <span class="when-one">seguidor</span><span class="when-many">seguidores</span></span><span><strong>{{FOLLOWING}}</strong> seguindo</span><span data-count="{{BOTH}}"><strong>{{BOTH}}</strong> <span class="large-only"><span class="when-one">conexão mútua</span><span class="when-many">conexões mútuas</span></span><span class="small-only"><span class="when-one">mútuo</span><span class="when-many">mútuos</span></span></span></p>
+  </div>
+  <div class="warnings">{{WARNINGS}}</div>
+  <nav class="cards" aria-label="Listas de conexões">
+{{TABS}}
+  </nav>
+  <div id="explorar">
+    <div class="list-context">
+      <h2 class="interactive" id="active-title" tabindex="-1"></h2>
+      <p class="print-note"><svg class="i" aria-hidden="true"><use href="#lock"/></svg>O HTML e a impressão incluem todas as listas, mesmo com filtros.</p>
+    </div>
+    <div class="toolbar interactive">
+      <div class="searchbox">
+        <svg class="i" aria-hidden="true"><use href="#search"/></svg>
+        <input type="search" id="query" aria-label="Buscar nesta lista" placeholder="Buscar por @usuário" autocomplete="off" spellcheck="false" autocapitalize="off">
+        <kbd aria-hidden="true" id="shortcut">/</kbd>
+        <button type="button" class="clear" id="clear" aria-label="Limpar busca" title="Limpar busca" hidden><svg class="i" aria-hidden="true"><use href="#x-small"/></svg></button>
+      </div>
+      <div class="order">
+        <svg class="i sorting" aria-hidden="true"><use href="#sort"/></svg>
+        <select aria-label="Ordenar a lista" id="order"></select>
+        <svg class="i drop" aria-hidden="true"><use href="#down"/></svg>
+      </div>
+      <label class="size">
+        <select id="size" aria-label="Perfis por página" autocomplete="off">
+          <option value="25">25 por página</option><option value="50">50 por página</option><option value="100">100 por página</option><option value="0">Todos</option>
+        </select>
+        <svg class="i drop" aria-hidden="true"><use href="#down"/></svg>
+      </label>
+      <div class="pager top-pager">
+        <span id="range" class="range" aria-live="polite" aria-atomic="true"></span>
+        <button type="button" class="step" data-go="-1" aria-label="Página anterior" title="Página anterior"><svg class="i" aria-hidden="true"><use href="#prev"/></svg></button>
+        <button type="button" class="step" data-go="1" aria-label="Próxima página" title="Próxima página"><svg class="i" aria-hidden="true"><use href="#next"/></svg></button>
+      </div>
+    </div>
+{{SECTIONS}}
+    <div class="empty" role="status" hidden>
+      <svg class="i" aria-hidden="true"><use href="#search"/></svg>
+      <h2>Nenhum perfil encontrado</h2><p>Tente outro termo ou escolha outra lista.</p>
+      <button type="button" id="reset">Limpar busca</button>
+    </div>
+    <div class="bottom interactive">
+      <button type="button" id="to-controls">Voltar aos filtros <svg class="i" aria-hidden="true"><use href="#up"/></svg></button>
+      <div class="pager bottom-pager">
+        <span class="range" aria-hidden="true"></span>
+        <button type="button" class="step" data-go="-1" aria-label="Página anterior" title="Página anterior"><svg class="i" aria-hidden="true"><use href="#prev"/></svg></button>
+        <button type="button" class="step" data-go="1" aria-label="Próxima página" title="Próxima página"><svg class="i" aria-hidden="true"><use href="#next"/></svg></button>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="shell">
+  <div class="privacy"><span>{{FOOTNOTE}} {{LINK_NOTE}}</span></div>
+  <button type="button" id="back" class="interactive">Voltar ao topo <svg class="i" aria-hidden="true"><use href="#up"/></svg></button>
+</footer>
+<template id="profile-row">
+  <li>
+    <span class="avatar" aria-hidden="true"></span>
+    <bdi class="handle"></bdi>
+    <span class="extra"></span>
+    {{PROFILE_ACTION}}
+  </li>
+</template>
+<script>
+{{JS}}
+</script>
+<!-- Inter
+{{LICENSE}}
+-->
+</body>
+</html>

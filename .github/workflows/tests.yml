@@ -1,0 +1,52 @@
+name: Testes do FollowLens
+
+'on':
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }} · Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.10', '3.14']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Testar o código-fonte
+        run: python -I -B -X utf8 -m unittest discover -s tests -v
+      - name: Montar a distribuição
+        run: python -I -B -X utf8 tools/build.py
+      - name: Testar o script portátil
+        env:
+          FOLLOWLENS_SCRIPT: dist/followlens.py
+        run: python -I -B -X utf8 -m unittest discover -s tests -v
+      - name: Conferir equivalência das demonstrações
+        run: |
+          python -I -B -X utf8 followlens.py --demo -o dist/source.html
+          python -I -B -X utf8 dist/followlens.py --demo -o dist/portable.html
+          python -I -c "from pathlib import Path; assert Path('dist/source.html').read_bytes() == Path('dist/portable.html').read_bytes()"
+      - name: Iniciar no Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call FollowLens.bat --demo -o "dist\Conexoes de exemplo.html"
+      - name: Iniciar no macOS
+        if: runner.os == 'macOS'
+        run: ./FollowLens.command --demo -o "dist/Conexões de exemplo.html"
+      - name: Iniciar no Linux
+        if: runner.os == 'Linux'
+        run: ./FollowLens.sh --demo -o "dist/Conexões de exemplo.html"

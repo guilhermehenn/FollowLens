@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "followlens"
+dynamic = ["version"]
+description = "Relatórios locais das suas conexões no Instagram."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+followlens = "followlens.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "followlens.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["followlens*"]
+
+[tool.setuptools.package-data]
+followlens = ["web/*"]
