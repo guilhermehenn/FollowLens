@@ -18,4 +18,4 @@ Include the FollowLens version, your operating system, the Python version, what 
 
 ## Release files
 
-The package contains the files listed in `tools/build.py`. Before sharing a build, check the list of files inside the ZIP and the results of both test runs. The `SHA256SUMS` file lets you check that the ZIP matches the build.
+The package contains the files listed in `tools/build.py`. Before sharing a build, check the list of files inside the ZIP and the results of both test runs. The `SHA256SUMS` file lets you check that the ZIP matches the build. Releases built by GitHub Actions also carry a build provenance attestation: run `gh attestation verify FollowLens-X.Y.Z.zip -R guilhermehenn/FollowLens` to confirm that the ZIP came from this repository's workflow.

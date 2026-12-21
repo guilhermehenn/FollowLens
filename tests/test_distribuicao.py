@@ -18,7 +18,8 @@ class Distribuicao(unittest.TestCase):
         pasta = tempfile.TemporaryDirectory()
         cls.addClassCleanup(pasta.cleanup)
         cls.raiz = Path(pasta.name) / "Teste de distribuição"
-        for nome in ("tools/build.py", "docs/USO.md", "FollowLens.command", "FollowLens.bat", "FollowLens.sh", "LICENSE"):
+        for nome in ("tools/build.py", "docs/USO.md", "FollowLens.command", "FollowLens.bat", "FollowLens.sh", "LICENSE",
+                     "CHANGELOG.md"):
             (cls.raiz / nome).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / nome, cls.raiz / nome)
         shutil.copytree(ROOT / "src/followlens", cls.raiz / "src/followlens")
@@ -44,6 +45,18 @@ class Distribuicao(unittest.TestCase):
             self.assertEqual(zipfile.read("FollowLens/followlens.py"),
                              (self.raiz / "dist/followlens.py").read_bytes())
 
+    def test_versao_e_notas_para_a_publicacao(self):
+        versao = subprocess.run([*self.comando, "--versao"], cwd=self.raiz, capture_output=True,
+                                encoding="utf-8", timeout=30, check=True).stdout.strip()
+        self.assertIn(versao, self.pacote.name)
+        notas = subprocess.run([*self.comando, "--notas"], cwd=self.raiz, capture_output=True,
+                               encoding="utf-8", timeout=30, check=True).stdout
+        soma = hashlib.sha256(self.pacote.read_bytes()).hexdigest()
+        self.assertIn(soma, notas)
+        self.assertIn(f"gh attestation verify FollowLens-{versao}.zip", notas)
+        self.assertNotIn(f"## {versao}", notas)
+        self.assertTrue(notas.lstrip().startswith("- "), notas[:80])
+
     def test_recusa_pacote_incorreto_sem_modificar_o_original(self):
         original = self.pacote.read_bytes()
         destino = self.raiz / "outro.zip"
@@ -66,6 +79,24 @@ class Distribuicao(unittest.TestCase):
                         novo.writestr("FollowLens/relatorio.html", "exemplo")
                 self.verificar(destino, 2)
         self.assertEqual(self.pacote.read_bytes(), original)
+
+    def test_iniciador_aberto_sem_extrair_o_zip_orienta_o_usuario(self):
+        # O Windows permite abrir o .bat de dentro do ZIP. Ele chega sozinho a uma pasta temporária.
+        with tempfile.TemporaryDirectory() as pasta:
+            if os.name == "nt":
+                iniciador = Path(pasta) / "FollowLens.bat"
+                shutil.copyfile(self.raiz / "FollowLens.bat", iniciador)
+                comando = [os.environ["COMSPEC"], "/d", "/c", str(iniciador)]
+            else:
+                iniciador = Path(pasta) / "FollowLens.sh"
+                shutil.copyfile(self.raiz / "FollowLens.sh", iniciador)
+                comando = ["/bin/sh", str(iniciador)]
+            resultado = subprocess.run(comando, cwd=pasta, env={**os.environ, "CI": "true"},
+                                       stdin=subprocess.DEVNULL, timeout=30, capture_output=True,
+                                       encoding="utf-8", errors="replace")
+            self.assertEqual(resultado.returncode, 2, resultado.stdout + resultado.stderr)
+            self.assertIn("Extra", resultado.stdout + resultado.stderr)
+            self.assertIn("followlens.py", resultado.stdout + resultado.stderr)
 
     @unittest.skipUnless(os.name == "nt", "Requer o cmd.exe do Windows")
     def test_bat_distingue_arquivo_arrastado_de_opcoes(self):

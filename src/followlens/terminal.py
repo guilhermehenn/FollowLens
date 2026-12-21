@@ -98,6 +98,39 @@ def console_colors(enable: bool):
             kernel.SetConsoleMode(handle_out, previous.value)
 
 
+@contextmanager
+def quick_edit_paused():
+    """No console clássico do Windows, um clique seleciona texto e pausa a saída do programa.
+
+    Enquanto o seletor está aberto ou a análise roda, esse clique deixaria o FollowLens
+    parado sem aviso. O modo anterior volta antes de qualquer pergunta no terminal.
+    """
+    if os.name != "nt":
+        yield
+        return
+    ok = False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.GetStdHandle.argtypes = [wintypes.DWORD]
+        kernel.GetStdHandle.restype = wintypes.HANDLE
+        kernel.GetConsoleMode.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        kernel.SetConsoleMode.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        handle_in = kernel.GetStdHandle(-10)
+        previous = wintypes.DWORD()
+        quick_edit, extended = 0x0040, 0x0080
+        if kernel.GetConsoleMode(handle_in, ctypes.byref(previous)) and previous.value & quick_edit:
+            ok = bool(kernel.SetConsoleMode(handle_in, (previous.value | extended) & ~quick_edit))
+    except (AttributeError, ImportError, OSError, ValueError):
+        ok = False
+    try:
+        yield
+    finally:
+        if ok:
+            kernel.SetConsoleMode(handle_in, previous.value | extended)
+
+
 class Terminal:
     """Todos os recursos visuais ficam aqui. A leitura de arquivos independe da interface."""
 

@@ -1,0 +1,84 @@
+name: Rascunho da versão
+
+# Uma tag vX.Y.Z testa o código nos três sistemas, monta o pacote no GitHub, publica o
+# atestado de procedência e cria um rascunho da versão. A publicação final é manual.
+'on':
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rascunho-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  testes:
+    name: ${{ matrix.os }} · Python ${{ matrix.python }}
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.10', '3.14']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Testar o código-fonte
+        run: python -I -B -X utf8 -m unittest discover -s tests
+      - name: Montar a distribuição
+        run: python -I -B -X utf8 tools/build.py
+      - name: Testar o script portátil
+        env:
+          FOLLOWLENS_SCRIPT: dist/followlens.py
+        run: python -I -B -X utf8 -m unittest discover -s tests
+
+  rascunho:
+    name: Montar e criar o rascunho
+    needs: testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Conferir a tag com a versão do código
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          versao=$(python -I -B tools/build.py --versao)
+          if [ "v$versao" != "$TAG" ]; then
+            echo "::error::A tag $TAG não corresponde à versão $versao de src/followlens/__init__.py."
+            exit 1
+          fi
+      - name: Montar e conferir a distribuição
+        run: |
+          python -I -B -X utf8 tools/build.py
+          python -I -B -X utf8 tools/build.py --verificar dist/FollowLens-*.zip
+          python -I -B -X utf8 tools/build.py --notas > dist/notas.md
+      - name: Gerar o atestado de procedência
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/FollowLens-*.zip
+      - name: Criar o rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release create "$TAG" dist/FollowLens-*.zip dist/SHA256SUMS \
+            --repo "$REPO" --draft --verify-tag \
+            --title "FollowLens ${TAG#v}" --notes-file dist/notas.md

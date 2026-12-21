@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 1.1.6 · 21 de dezembro de 2026
+
+- **Correção do seletor travado.** O seletor de ZIP e de pasta podia abrir escondido atrás do terminal. O programa parecia parado e nem Ctrl+C respondia. Agora o seletor roda em um processo separado e usa a janela de arquivos do sistema: o Explorador de Arquivos do Windows abre na frente do console, o macOS usa o diálogo do Finder sem pedir permissão de Automação e o Linux usa o zenity ou o kdialog, com o Tkinter como alternativa.
+- Enquanto o seletor está aberto, o terminal diz onde procurar a janela. **Enter** no terminal fecha o seletor e libera o caminho digitado, colado ou arrastado. O texto digitado com a janela aberta aparece na tela e vale como caminho. No macOS e no Linux, Ctrl+C também fecha o seletor. Um Enter repetido ao escolher a opção do menu não fecha a janela recém-aberta.
+- O seletor começa em Downloads, inclusive quando a pasta foi movida no Windows ou tem nome traduzido no Linux, e depois na pasta da análise anterior. No Windows, ele abre no monitor onde está o ponteiro. Sem ambiente gráfico, o programa pede o caminho na hora e não tenta abrir o navegador dentro do terminal.
+- No console clássico do Windows, um clique na janela já não pausa o programa durante o seletor ou a análise.
+- Escolher uma lista dentro de `followers_and_following`, como `followers_1.json`, analisa as listas dessa pasta. Listas soltas em outras pastas continuam recusadas, para não misturar contas. Caminhos colados como `file://` ou no formato do PowerShell também funcionam.
+- Se a pasta do ZIP não aceita gravação, o relatório vai para Downloads ou para a pasta pessoal, com aviso no terminal. Disco cheio, disco somente leitura e permissões do macOS têm mensagens próprias.
+- Listas com o mesmo nome em outras pastas da exportação já não impedem a análise: a pasta `followers_and_following` tem prioridade e o relatório informa qual pasta usou e quantos arquivos ficaram de fora. Duas pastas `followers_and_following` continuam sendo recusadas. Subpastas sem permissão de leitura são ignoradas.
+- Os iniciadores explicam o que fazer quando abertos de dentro do ZIP, sem extração. No Windows, uma falha inesperada mantém a janela aberta para leitura.
+- Uma tag `v*` testa o código nos três sistemas, monta o pacote no GitHub Actions, gera o atestado de procedência e cria um rascunho da versão com estas notas.
+- Novos testes do seletor rodam nos três sistemas sem abrir janelas. As capturas do README mostram a versão atual.
+
 ## 1.1.5 · 19 de dezembro de 2026
 
 - O FollowLens passa a ter a licença MIT. O arquivo `LICENSE` está no repositório e no pacote portátil, e o `pyproject.toml` informa a licença, o autor e os endereços do projeto.

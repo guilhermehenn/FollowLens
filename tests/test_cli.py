@@ -13,8 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = Path(os.environ.get("FOLLOWLENS_SCRIPT", ROOT / "followlens.py")).resolve()
 
 # Um erro na detecção do terminal nunca deve abrir uma janela real nos testes.
+# O seletor roda em outro processo. Bloquear Popen também impede zenity, kdialog e osascript.
 SEM_SELETOR = """
-import sys, types
+import subprocess, sys, types
 def seletor_inesperado(*args, **kwargs):
     raise AssertionError("Tentativa de abrir o seletor durante o teste")
 sys.modules["tkinter"] = types.SimpleNamespace(
@@ -22,6 +23,7 @@ sys.modules["tkinter"] = types.SimpleNamespace(
         askopenfilename=seletor_inesperado, askdirectory=seletor_inesperado,
     ),
 )
+subprocess.Popen = seletor_inesperado
 """
 
 
@@ -70,6 +72,8 @@ finally:
 """
         cmd = [sys.executable, "-I", "-B", "-X", "utf8", "-c", driver, str(SCRIPT), "--simples", *opcoes]
         env = {**os.environ, "COLUMNS": "80", "TESTE_ABRIU": str(int(abriu))}
+        # O navegador é simulado. No Linux sem tela, o programa nem tentaria abri-lo.
+        env.setdefault("DISPLAY", ":0")
         env.pop("CI", None)
         env.pop("_FOLLOWLENS_DROP", None)
         if ci:
@@ -140,7 +144,7 @@ finally:
                 self.assertIn("todas as listas, mesmo com filtros", html)
 
     def test_versao(self):
-        self.assertEqual(self.executar("--versao").stdout.strip(), "FollowLens 1.1.5")
+        self.assertEqual(self.executar("--versao").stdout.strip(), "FollowLens 1.1.6")
 
     def test_ajuda(self):
         text = self.executar("--ajuda").stdout
@@ -186,7 +190,7 @@ sys.argv = sys.argv[1:]
         self.assertIn("Demonstração pronta", result.stdout)
         self.assertIn(dest, result.stdout)
         html = (self.work / dest).read_text(encoding="utf-8")
-        self.assertIn('name="generator" content="FollowLens 1.1.5"', html)
+        self.assertIn('name="generator" content="FollowLens 1.1.6"', html)
         self.assertIn("perfis são fictícios", html)
         self.assertNotIn('<a class="profile"', html)
         self.assertNotRegex(html, r'(?:src|href)="https?://')

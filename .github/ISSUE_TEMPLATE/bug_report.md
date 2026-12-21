@@ -12,6 +12,8 @@ Use somente dados fictícios. Não envie sua exportação do Instagram, seu HTML
 - Versão do Python
 - Versão do FollowLens
 - Iniciador ou comando utilizado
+- Terminal (Windows Terminal, Prompt de Comando, PowerShell, Terminal do macOS ou outro)
+- Se o problema envolve o seletor de arquivos: a janela apareceu? Ficou atrás de outra janela?
 
 ## Passos para reproduzir
 
