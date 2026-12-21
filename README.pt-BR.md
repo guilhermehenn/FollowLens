@@ -35,7 +35,7 @@ O FollowLens lê a exportação do Instagram no seu computador e gera um único 
   <img src="docs/terminal.png" width="720" alt="Menu do terminal com seleção de ZIP, pasta, caminho e demonstração">
 </p>
 
-Digite **?** para ver como preparar os dados. Já extraiu a exportação? Escolha **2** para selecionar uma pasta. Se o seletor gráfico estiver indisponível, use **3** e cole o caminho. O arquivo gerado fica ao lado do ZIP ou dentro da pasta analisada. As novas cópias recebem um número no nome.
+Digite **?** para ver como preparar os dados. Já extraiu a exportação? Escolha **2** para selecionar uma pasta. O seletor usa a janela de arquivos do sistema e começa em Downloads. **Se a janela não aparecer**, procure-a na barra de tarefas ou no Dock, ou pressione **Enter** no terminal para fechá-la e digitar o caminho. Também é possível arrastar o ZIP ou a pasta para a janela do terminal. O arquivo gerado fica ao lado do ZIP ou dentro da pasta analisada. As novas cópias recebem um número no nome. Se essa pasta não aceitar gravação, o relatório vai para Downloads.
 
 ## Como ler o resultado
 
@@ -77,7 +77,7 @@ python3 -I -B tools/build.py
 python3 dist/followlens.py --versao
 ```
 
-O código está em [src/followlens](src/followlens). O [script de distribuição](tools/build.py) reúne os módulos e os arquivos da interface em `dist/followlens.py` e gera um ZIP portátil acompanhado de um arquivo de verificação SHA-256. O pacote portátil contém os três iniciadores e o guia de uso.
+O código está em [src/followlens](src/followlens). O [script de distribuição](tools/build.py) reúne os módulos e os arquivos da interface em `dist/followlens.py` e gera um ZIP portátil acompanhado de um arquivo de verificação SHA-256. O pacote portátil contém os três iniciadores e o guia de uso. Uma tag `vX.Y.Z` monta o pacote no GitHub Actions, gera um atestado de procedência e abre um rascunho da versão.
 
 - [Como contribuir e testar](CONTRIBUTING.md)
 - [Privacidade e comunicação de falhas](SECURITY.md)

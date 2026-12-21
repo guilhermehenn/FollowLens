@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import os
 import re
 import shlex
@@ -10,14 +11,16 @@ import sys
 import webbrowser
 from datetime import date, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import __version__
 from .demo import DEMO_DAY, sample
 from .model import ReportError
+from .picker import Pick, downloads_dir, has_display, pick_path, picker_hint
 from .profiles import handle
-from .reader import analyze
+from .reader import FILE_RX, MAX_DEPTH, analyze
 from .report import save_report
-from .terminal import Terminal, console_colors, is_terminal, safe_text
+from .terminal import Terminal, console_colors, is_terminal, quick_edit_paused, safe_text
 
 
 def parse_timezone(s: str) -> timezone | None:
@@ -38,9 +41,17 @@ def explain(exc: Exception) -> str:
     if isinstance(exc, MemoryError):
         return "Memória insuficiente. Tente uma exportação menor, com apenas as listas de conexões."
     if isinstance(exc, PermissionError):
-        return "Acesso negado. Confira a leitura do ZIP e a permissão de gravação no destino. Use -o para escolher outra pasta."
+        message = "Acesso negado. Confira a leitura do ZIP e a permissão de gravação no destino. Use -o para escolher outra pasta."
+        if sys.platform == "darwin":
+            message += (" No macOS, permita o acesso do Terminal à pasta em Ajustes do Sistema ›"
+                        " Privacidade e Segurança › Arquivos e Pastas.")
+        return message
     if isinstance(exc, FileNotFoundError):
         return "Arquivo ou pasta não encontrado. Confira o caminho informado."
+    if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
+        return "Não há espaço livre no disco de destino. Libere espaço ou use -o para gravar em outra pasta."
+    if isinstance(exc, OSError) and exc.errno == errno.EROFS:
+        return "O destino está em um disco somente leitura. Use -o para gravar em outra pasta."
     if isinstance(exc, OSError):
         return "Falha ao ler ou gravar o arquivo. Confira as permissões e o espaço disponível."
     return "Não foi possível usar o caminho ou os dados informados. Confira a exportação e os argumentos."
@@ -107,39 +118,21 @@ def get_parser() -> Parser:
     return parser
 
 
-def pick_path(folder: bool = False) -> str | None:
-    """None indica Tk indisponível. Uma string vazia significa cancelamento."""
-    try:
-        import tkinter as tk
-        from tkinter import filedialog
-    except (ImportError, OSError):
-        return None
-    root = None
-    try:
-        root = tk.Tk()
-        root.withdraw()
-        root.update_idletasks()
-        if folder:
-            return filedialog.askdirectory(
-                parent=root, title="FollowLens · Escolha a pasta da exportação", mustexist=True)
-        return filedialog.askopenfilename(
-            parent=root, title="FollowLens · Escolha o ZIP do Instagram em JSON",
-            filetypes=[("Exportação do Instagram", "*.zip *.ZIP"), ("Todos os arquivos", "*")])
-    except (tk.TclError, OSError):
-        return None
-    finally:
-        if root is not None:
-            try:
-                root.destroy()
-            except tk.TclError:
-                # O ambiente gráfico pode já ter fechado a janela.
-                pass
-
-
 def clean_path(text: str) -> str:
     text = text.strip()
+    # O PowerShell pode colar um caminho arrastado como & 'C:\pasta\arquivo.zip'.
+    if text.startswith("& ") and len(text) > 4 and text[2] == text[-1] and text[2] in ("'", '"'):
+        text = text[2:]
     if len(text) >= 2 and text[0] == text[-1] and text[0] in ("'", '"'):
         return text[1:-1]
+    # Gerenciadores de arquivos do Linux podem colar o endereço file:// do item copiado.
+    if text.casefold().startswith("file://") and "\n" not in text:
+        url = urlsplit(text)
+        if url.netloc in ("", "localhost"):
+            from urllib.request import url2pathname  # Só aqui. Evita carregar o módulo na inicialização.
+            local = url2pathname(url.path)
+            if local:
+                return local
     # Ao arrastar um arquivo, o terminal pode escapar espaços, parênteses e aspas.
     # Preserve caminhos literais e aceite somente um caminho, sem executar um shell.
     if os.name != "nt" and "\\" in text and not Path(text).exists():
@@ -152,13 +145,31 @@ def clean_path(text: str) -> str:
     return text
 
 
-def choose_input(ui: Terminal, option: str) -> Path | None:
+def choose_input(ui: Terminal, option: str, start: Path | None = None) -> Path | None:
     if option in ("1", "2"):
-        selected = pick_path(option == "2")
-        if selected is not None:
-            return Path(selected) if selected else None
-        ui.notice("Seletor indisponível neste ambiente. Cole o caminho do ZIP ou da pasta.")
-        option = "3"
+        console = ui.tty and is_terminal(sys.stdin)
+        if has_display():
+            ui.text(picker_hint(), "gray")
+        try:
+            with quick_edit_paused():
+                result = pick_path(option == "2", start, keyboard=console)
+        except KeyboardInterrupt:
+            result = Pick("interrupted")
+        if result.status == "ok":
+            return Path(result.path)
+        if result.status == "cancel":
+            return None
+        if result.status == "interrupted" and result.path:
+            # O caminho foi digitado no terminal enquanto a janela estava aberta.
+            option = result.path
+        else:
+            if result.status == "interrupted":
+                ui.notice("Seletor fechado. Cole o caminho ou arraste o ZIP ou a pasta para esta janela.")
+            else:
+                ui.notice("Seletor indisponível neste ambiente. Cole o caminho ou arraste o ZIP ou a pasta para esta janela.")
+            option = "3"
+    elif option == "3":
+        ui.text("Você também pode arrastar o ZIP ou a pasta para esta janela.", "gray")
     if option == "3":
         if not ui.tty or not is_terminal(sys.stdin):
             raise ReportError("Informe o caminho do ZIP ou da pasta na linha de comando. Use --ajuda.")
@@ -170,6 +181,10 @@ def choose_input(ui: Terminal, option: str) -> Path | None:
 
 
 def show_file(path: Path, ui: Terminal) -> bool:
+    if not has_display() and not os.environ.get("BROWSER"):
+        # Sem tela, o Python tentaria um navegador de texto dentro deste terminal.
+        ui.notice("Sem ambiente gráfico. Abra o arquivo HTML pelo caminho indicado acima.")
+        return False
     try:
         if webbrowser.open_new_tab(path.as_uri()):
             return True
@@ -201,12 +216,31 @@ def generate(source: Path | None, ui: Terminal, output: Path | None, account: st
         account, day = "perfil.demo", DEMO_DAY
     else:
         source = source.expanduser().resolve()
+        match = FILE_RX.fullmatch(source.name)
+        depth = MAX_DEPTH
+        if (match and match[3].lower() == "json" and source.is_file()
+                and source.parent.name.casefold() == "followers_and_following"):
+            # Quem escolhe followers_1.json quer as listas dessa pasta. Listas soltas em
+            # outra pasta, como Downloads, podem ser de contas diferentes e continuam recusadas.
+            ui.notice("Você escolheu uma das listas. O FollowLens vai ler as listas da mesma pasta.")
+            source, depth = source.parent, 0
         ui.stage("Lendo a exportação…")
-        data = analyze(source)
+        data = analyze(source, depth)
     ui.stage("Gerando o HTML…")
-    result = save_report(source, data, output, account, day, tz, demo)
+    # Sem -o, uma pasta sem permissão de gravação não impede o relatório.
+    alternatives = () if output else tuple(p for p in (downloads_dir(), safe_home()) if p)
+    result = save_report(source, data, output, account, day, tz, demo, alternatives)
+    if result.relocated:
+        ui.notice("A pasta de origem não aceita gravação. O relatório foi salvo em outra pasta.")
     ui.summary(result, data, demo)
     return result.path
+
+
+def safe_home() -> Path | None:
+    try:
+        return Path.home()
+    except (KeyError, RuntimeError, OSError):
+        return None
 
 
 def repeat_analysis(ui: Terminal, path: Path, opened: bool) -> bool:
@@ -246,6 +280,7 @@ def run(args: argparse.Namespace, ui: Terminal) -> int:
     if implicit_input and not console:
         raise ReportError("Informe um ZIP ou uma pasta. Use --ajuda para ver os argumentos.")
     interactive = implicit_input and args.saida is None
+    last_folder: Path | None = None
 
     while True:
         ui.header()
@@ -265,12 +300,16 @@ def run(args: argparse.Namespace, ui: Terminal) -> int:
         try:
             source = args.entrada
             if source is None and not args.demo and option != "4":
-                source = choose_input(ui, option)
+                source = choose_input(ui, option, last_folder)
                 if source is None:
                     if interactive:
                         continue
                     return 0
-            path = generate(source, ui, args.saida, account, day, tz)
+            with quick_edit_paused():
+                path = generate(source, ui, args.saida, account, day, tz)
+            if source is not None:
+                # A próxima seleção começa na pasta da análise anterior.
+                last_folder = path.parent
         except BrokenPipeError:
             raise
         except USER_ERRORS as exc:

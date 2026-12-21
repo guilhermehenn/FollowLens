@@ -35,7 +35,7 @@ FollowLens reads your Instagram data export on your own computer and builds a si
   <img src="docs/terminal.png" width="720" alt="Terminal menu with options to pick a ZIP, a folder or a path, or open the demo">
 </p>
 
-Type **?** to see how to prepare your data. Already extracted the export? Choose **2** to pick a folder. If the file picker is not available, choose **3** and paste the path. The report is saved next to the ZIP or inside the analyzed folder, and new copies get a number in their name.
+Type **?** to see how to prepare your data. Already extracted the export? Choose **2** to pick a folder. The file picker uses your system's own file window and starts in Downloads. **If it doesn't show up**, look for it in the taskbar or the Dock, or press **Enter** in the terminal to close it and type the path. You can also drag the ZIP or the folder onto the terminal window. The report is saved next to the ZIP or inside the analyzed folder, and new copies get a number in their name. If that folder can't be written to, the report goes to Downloads.
 
 ## Reading the report
 
@@ -77,7 +77,7 @@ python3 -I -B tools/build.py
 python3 dist/followlens.py --versao
 ```
 
-The code is in [src/followlens](src/followlens). The [build script](tools/build.py) bundles the modules and interface files into `dist/followlens.py` and builds a portable ZIP with a SHA-256 checksum file. The portable package contains the three launchers, the usage guide and the licenses.
+The code is in [src/followlens](src/followlens). The [build script](tools/build.py) bundles the modules and interface files into `dist/followlens.py` and builds a portable ZIP with a SHA-256 checksum file. The portable package contains the three launchers, the usage guide and the licenses. Pushing a `vX.Y.Z` tag builds the package on GitHub Actions, adds a build provenance attestation and opens a draft release.
 
 - [Contributing and testing](CONTRIBUTING.md)
 - [Privacy and reporting vulnerabilities](SECURITY.md)

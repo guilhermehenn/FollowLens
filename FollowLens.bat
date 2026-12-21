@@ -2,6 +2,7 @@
 setlocal EnableExtensions DisableDelayedExpansion
 set "SCRIPT=%~dp0followlens.py"
 set "PYTHON_EXE="
+if not exist "%SCRIPT%" goto sem_script
 set "_FOLLOWLENS_DROP="
 set "FIRST=%~1"
 if defined FIRST if "%~2"=="" if not "%FIRST:~0,1%"=="-" set "_FOLLOWLENS_DROP=1"
@@ -31,4 +32,14 @@ exit /b %ERRORLEVEL%
 
 :menu
 %PYTHON_EXE% -I -B -X utf8 "%SCRIPT%"
-exit /b %ERRORLEVEL%
+set "STATUS=%ERRORLEVEL%"
+rem O codigo 1 so aparece em uma falha inesperada. A pausa permite ler a mensagem.
+if "%STATUS%"=="1" if not defined CI pause
+exit /b %STATUS%
+
+:sem_script
+echo O arquivo followlens.py nao foi encontrado ao lado deste iniciador.
+echo Extraia todo o ZIP do FollowLens antes de abrir: clique com o botao direito
+echo no ZIP, escolha "Extrair tudo" e abra o FollowLens.bat da pasta extraida.
+if not defined CI pause
+exit /b 2

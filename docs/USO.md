@@ -1,4 +1,4 @@
-# FollowLens 1.1.5
+# FollowLens 1.1.6
 
 Transforme sua exportação do Instagram em um relatório HTML com quatro listas de conexões. Os dados ficam no computador. O programa dispensa senha, login e instalação de bibliotecas pelo pip.
 
@@ -16,7 +16,9 @@ Transforme sua exportação do Instagram em um relatório HTML com quatro listas
 | macOS | Abra `FollowLens.command`. Se for preciso, abra o Terminal na pasta extraída e execute `sh FollowLens.command`. |
 | Linux | Abra um terminal na pasta extraída e execute `sh FollowLens.sh`. |
 
-Para consultar as instruções de exportação, digite **?** no menu. Se já extraiu a exportação, escolha **2** para selecionar a pasta. A opção **3** permite colar um caminho. Quando o seletor gráfico do Python (Tkinter) está indisponível, o programa aceita o caminho no terminal. Para experimentar sem fornecer arquivos, escolha **4**. Os perfis da demonstração são fictícios e seus links ficam desativados.
+Para consultar as instruções de exportação, digite **?** no menu. Se já extraiu a exportação, escolha **2** para selecionar a pasta. A opção **3** permite colar o caminho ou arrastar o ZIP ou a pasta para a janela do terminal. Para experimentar sem fornecer arquivos, escolha **4**. Os perfis da demonstração são fictícios e seus links ficam desativados.
+
+O seletor usa a janela de arquivos do sistema e começa na pasta Downloads. No Windows, ele abre na frente do console. No macOS, usa o diálogo do Finder. No Linux, usa o zenity ou o kdialog e, na falta deles, o Tkinter do Python. **Se a janela não aparecer**, procure-a na barra de tarefas ou no Dock, ou pressione **Enter** no terminal para fechar o seletor e digitar o caminho. O texto digitado ou arrastado para o terminal com o seletor aberto também vale como caminho. No macOS e no Linux, **Ctrl+C** tem o mesmo efeito. Sem ambiente gráfico, como em uma sessão SSH, o programa pede o caminho direto no terminal.
 
 ## Dados de entrada e saída
 
@@ -33,7 +35,7 @@ O cabeçalho diferencia **Exportação de**, quando há uma data no nome da expo
 
 Um traço significa lista indisponível. Zero significa lista vazia. Um asterisco indica resultado parcial. A falta de uma parte intermediária interrompe a comparação que depende dela. Uma última parte ausente ou um intervalo de datas restrito podem passar despercebidos. O Instagram pode ter mudado desde a exportação.
 
-O HTML fica **ao lado do ZIP** ou **dentro da pasta selecionada**. O nome padrão segue `FollowLens-usuario-AAAA-MM-DD.html`. Cópias recebem um número para preservar o relatório anterior. A demonstração grava `FollowLens-Demo.html` na pasta de trabalho. O relatório é privado e contém todas as listas disponíveis, mesmo com um filtro ativo. Não publique esse arquivo nem a exportação. O acesso a um perfil abre o Instagram em uma nova aba.
+O HTML fica **ao lado do ZIP** ou **dentro da pasta selecionada**. Se essa pasta não aceitar gravação, o relatório vai para Downloads ou para a pasta pessoal, e o terminal avisa. Ao escolher um arquivo de lista dentro da pasta `followers_and_following`, como `followers_1.json`, o programa lê as listas dessa pasta. O nome padrão segue `FollowLens-usuario-AAAA-MM-DD.html`. Cópias recebem um número para preservar o relatório anterior. A demonstração grava `FollowLens-Demo.html` na pasta de trabalho. O relatório é privado e contém todas as listas disponíveis, mesmo com um filtro ativo. Não publique esse arquivo nem a exportação. O acesso a um perfil abre o Instagram em uma nova aba.
 
 ## Como navegar
 
@@ -82,11 +84,15 @@ O programa encerra com código 0 no sucesso ou cancelamento do menu, 2 em erros 
 
 ## Se algo não funcionar
 
+- **O seletor não aparece ou o programa parece parado** — a janela pode ter aberto atrás do terminal. Procure-a na barra de tarefas (Windows e Linux) ou no Dock (macOS). Para seguir sem ela, pressione **Enter** no terminal, depois cole o caminho ou arraste o ZIP ou a pasta para a janela do terminal.
+- **O iniciador diz que não encontrou o followlens.py** — o pacote foi aberto sem extrair. No Windows, clique com o botão direito no ZIP do FollowLens, escolha **Extrair tudo** e abra o iniciador da pasta extraída.
+- **O macOS bloqueia o FollowLens.command** — abra **Ajustes do Sistema › Privacidade e Segurança** e escolha **Abrir Mesmo Assim**, ou execute `sh FollowLens.command` no Terminal, dentro da pasta extraída. Se o Safari descompactou a exportação sozinho, use a opção **2** e escolha a pasta.
 - **Navegador não abriu** — o relatório está salvo. No menu, pressione **Enter** para tentar abrir de novo, **R** para iniciar outra análise ou **0** para sair. Se você arrastou o ZIP sobre o iniciador do Windows, a janela aguarda **Enter** para que você possa ler o caminho e abrir o HTML manualmente. A chamada direta a `followlens.py` com o caminho por argumento termina sem solicitar teclas.
 - **Python não encontrado** — confira `py -3 --version` ou `python --version` no Windows e `python3 --version` no macOS ou Linux. Após instalar, reabra o terminal.
 - **Exportação grande ou dividida em ZIPs** — extraia as partes de uma mesma exportação para uma pasta e selecione apenas `connections/followers_and_following`. O FollowLens lê um ZIP por execução e não aceita ZIPs protegidos por senha.
-- **Acesso negado** — escolha um arquivo novo em uma pasta gravável com `-o`. Se estiver usando a demonstração, abra o terminal em uma pasta na qual você possa salvar o HTML.
+- **Acesso negado** — sem `-o`, o relatório vai para Downloads quando a pasta do ZIP não aceita gravação. Com `-o`, escolha um arquivo novo em uma pasta gravável. No macOS, permita o acesso do Terminal à pasta em **Ajustes do Sistema › Privacidade e Segurança › Arquivos e Pastas**.
 - **JSON inválido** — uma chave repetida dentro do mesmo objeto pode ocultar dados. Use a exportação original. Perfis repetidos em registros separados continuam sendo contados uma única vez.
-- **Limites de leitura** — 64 MiB por parte, 128 MiB nas listas selecionadas, 200 mil registros antes da remoção de duplicatas, 2 mil partes e 250 mil entradas no ZIP ou diretório. A leitura de pastas alcança até oito níveis. Itens inválidos em listas de perfis também entram na contagem.
+- **Listas em mais de uma pasta** — o programa usa a pasta `followers_and_following` e informa qual pasta usou e quantos arquivos de outras pastas ficaram de fora. Com duas exportações na mesma seleção, escolha somente a pasta da conta desejada.
+- **Limites de leitura** — 64 MiB por parte, 128 MiB nas listas selecionadas, 200 mil registros antes da remoção de duplicatas, 2 mil partes e 250 mil entradas no ZIP ou diretório. A leitura de pastas alcança até oito níveis e ignora subpastas sem permissão de leitura. Itens inválidos em listas de perfis também entram na contagem.
 
 O FollowLens é distribuído sob a licença MIT, no arquivo `LICENSE`. A fonte Inter está sob a SIL Open Font License 1.1. As duas licenças acompanham o pacote, e a da fonte também acompanha o HTML.

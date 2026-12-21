@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import html
 import json
@@ -239,10 +240,33 @@ class SavedReport(NamedTuple):
     account: str
     day: date
     date_label: str
+    relocated: bool = False
+
+
+def writable_target(directory: Path, filename: str, output: Path | None,
+                    alternatives: tuple[Path, ...] = ()) -> tuple[Path, TextIO, bool]:
+    """Sem -o, tenta pastas alternativas quando a pasta de origem recusa a gravação."""
+    try:
+        path, stream = create_file(directory / filename, output)
+        return path, stream, False
+    except OSError as exc:
+        if output is not None or not (isinstance(exc, PermissionError) or exc.errno == errno.EROFS):
+            raise
+        failure = exc
+    for folder in alternatives:
+        try:
+            if folder.resolve() == directory.resolve():
+                continue
+            path, stream = create_file(folder / filename, None)
+            return path, stream, True
+        except (OSError, ReportError):
+            continue
+    raise failure
 
 
 def save_report(source: Path, report: Results, output: Path | None, account: str,
-                export_date: date | None, tz: tzinfo | None, demo: bool = False) -> SavedReport:
+                export_date: date | None, tz: tzinfo | None, demo: bool = False,
+                alternatives: tuple[Path, ...] = ()) -> SavedReport:
     """Gera o HTML somente depois da leitura. Nunca substitui uma saída anterior."""
     output = output.expanduser().absolute() if output else None
     groups, mutual = categories(report)
@@ -257,7 +281,7 @@ def save_report(source: Path, report: Results, output: Path | None, account: str
         date_label = "Demonstração de"
     directory = source if source.is_dir() else source.parent
     filename = "FollowLens-Demo.html" if demo else f'FollowLens-{account or "conexoes"}-{day.isoformat()}.html'
-    path, stream = create_file(directory / filename, output)
+    path, stream, relocated = writable_target(directory, filename, output, alternatives)
     identity = os.fstat(stream.fileno())
     try:
         with stream:
@@ -269,4 +293,4 @@ def save_report(source: Path, report: Results, output: Path | None, account: str
         except OSError:
             pass
         raise
-    return SavedReport(path, groups, mutual, account, day, date_label)
+    return SavedReport(path, groups, mutual, account, day, date_label, relocated)

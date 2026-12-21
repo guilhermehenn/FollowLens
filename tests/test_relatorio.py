@@ -261,9 +261,28 @@ class TesteGerador(unittest.TestCase):
     def test_duas_contas_nao_se_misturam(self):
         origem = self.preparar(exportacao())
         with zipfile.ZipFile(origem, "a") as z:
-            z.writestr("outro/followers_1.json", "[]")
-        self.assertNotEqual(self.executar(origem).returncode, 0)
+            z.writestr("outra/connections/followers_and_following/followers_1.json", "[]")
+        resultado = self.executar(origem)
+        self.assertNotEqual(resultado.returncode, 0)
+        self.assertIn("mais de uma pasta", resultado.stderr)
         self.assertFalse(self.saida.exists())
+
+    def test_pasta_oficial_tem_prioridade_sobre_listas_soltas(self):
+        origem = self.preparar(exportacao())
+        with zipfile.ZipFile(origem, "a") as z:
+            z.writestr("outro/followers_1.json", json.dumps([seguidor("nao-incluir.invalid")]))
+            z.writestr("outro/following.json", "[]")
+        self.conferir(origem, ["amostra_1"], ["amostra_2"], ["em.comum", "outro_perfil"])
+        html = self.saida.read_text(encoding="utf-8")
+        self.assertIn("connections/followers_and_following. 2 arquivos de lista em outras pastas foram ignorados", html)
+
+    def test_lista_html_selecionada_orienta_json(self):
+        arquivo = self.raiz / "followers_1.html"
+        arquivo.write_text("<html></html>", encoding="utf-8")
+        resultado = self.executar(arquivo)
+        self.assertEqual(resultado.returncode, 2)
+        self.assertIn("HTML", resultado.stderr)
+        self.assertIn("JSON", resultado.stderr)
 
     def test_html_de_entrada_orienta_json(self):
         origem = self.preparar({"followers_1.html": b"<html></html>"})

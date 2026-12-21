@@ -6,6 +6,9 @@ import argparse
 import ast
 import base64
 import hashlib
+import os
+import re
+import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 from zlib import error as CompressionError
@@ -13,7 +16,7 @@ from zlib import error as CompressionError
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "followlens"
 DIST = ROOT / "dist"
-MODULES = ("model", "profiles", "reader", "report", "demo", "terminal", "cli")
+MODULES = ("model", "profiles", "reader", "report", "demo", "terminal", "picker", "cli")
 ASSETS = {
     "TEMPLATE": "report.html",
     "STYLES": "style.css",
@@ -23,7 +26,7 @@ ASSETS = {
     "FONT_BOLD": "Inter-Bold.woff",
 }
 # Uma data fixa evita que o relógio local altere os bytes do ZIP.
-ZIP_DATE = (2026, 12, 19, 0, 0, 0)
+ZIP_DATE = (2026, 12, 21, 0, 0, 0)
 
 
 def version() -> str:
@@ -143,12 +146,42 @@ def build(release: str, members: dict[str, bytes]) -> None:
     print(f"FollowLens {release} · {dest.name} · {dest.stat().st_size:,} bytes")
 
 
+def release_notes(release: str) -> str:
+    """Notas da versão a partir do CHANGELOG, com instruções de download e conferência."""
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    section = re.search(rf"^## {re.escape(release)}\b[^\n]*\n(.*?)(?=^## |\Z)", changelog, re.M | re.S)
+    if not section:
+        raise RuntimeError(f"CHANGELOG.md não tem a seção ## {release}.")
+    package = f"FollowLens-{release}.zip"
+    lines = [section.group(1).strip(), "", "## Como usar", "",
+             f"Baixe `{package}` em **Assets**, extraia a pasta e abra o iniciador do seu sistema. "
+             "Os arquivos **Source code** servem para desenvolvimento.", "", "## Como conferir o download", ""]
+    sums = DIST / "SHA256SUMS"
+    if sums.is_file():
+        digest = sums.read_text(encoding="ascii").split()[0]
+        lines += [f"SHA-256 de `{package}`: `{digest}`", ""]
+    repo = os.environ.get("GITHUB_REPOSITORY", "guilhermehenn/FollowLens")
+    lines += ["O pacote é montado pelo GitHub Actions e tem atestado de procedência. Com o GitHub CLI:", "",
+              "```sh", f"gh attestation verify {package} -R {repo}", "```"]
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--verificar", type=Path, metavar="PACOTE.zip",
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--verificar", type=Path, metavar="PACOTE.zip",
                         help="confere a distribuição com este código sem gravar em dist/")
+    action.add_argument("--versao", action="store_true", help="mostra a versão do código-fonte")
+    action.add_argument("--notas", action="store_true", help="mostra as notas da versão do CHANGELOG")
     args = parser.parse_args()
     release = version()
+    if args.versao:
+        print(release)
+        return
+    if args.notas:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(release_notes(release), end="")
+        return
     members = package_files(release)
     if args.verificar is None:
         build(release, members)

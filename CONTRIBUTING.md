@@ -26,7 +26,7 @@ py -3 -I -B -m unittest discover -s tests -v
 Remove-Item Env:FOLLOWLENS_SCRIPT
 ```
 
-The build command checks the seven files and the ZIP permissions before writing the SHA-256 checksum. To check a downloaded copy against the source code of the same version, run `python3 -I -B tools/build.py --verificar "path/FollowLens-X.Y.Z.zip"`. The checker compares the file contents without extracting or running them. Also use the published SHA-256 to check the bytes of the whole ZIP.
+The build command checks the seven files and the ZIP permissions before writing the SHA-256 checksum. To check a downloaded copy against the source code of the same version, run `python3 -I -B tools/build.py --verificar "path/FollowLens-X.Y.Z.zip"`. Packages built by the release workflow can also be checked with `gh attestation verify FollowLens-X.Y.Z.zip -R guilhermehenn/FollowLens`. The checker compares the file contents without extracting or running them. Also use the published SHA-256 to check the bytes of the whole ZIP.
 
 GitHub Actions runs both test suites on Linux, macOS and Windows with Python 3.10 and 3.14. Tests that only apply to one system are marked as skipped on the others. The workflow runs on changes to `main`, tags starting with `v`, pull requests and manual runs. The actions are pinned to a commit. Review Dependabot's weekly pull requests before merging them.
 
@@ -56,6 +56,7 @@ The test creates throwaway data, blocks HTTP connection attempts and checks prin
 | --- | --- |
 | `followlens.py` | Runs from the source code, without installing. |
 | `src/followlens/cli.py` and `terminal.py` | Arguments, menu, messages and terminal output. |
+| `src/followlens/picker.py` | Native file and folder pickers, run in a separate process: `osascript` on macOS, zenity or kdialog on Linux and Tk everywhere else. |
 | `src/followlens/reader.py` | Finding and selectively reading the ZIP or folder, JSON and limits. |
 | `src/followlens/profiles.py` | Normalizing usernames, labels, names and dates. |
 | `src/followlens/model.py` | Types, list comparison, counts and partial-result flags. |
@@ -63,11 +64,31 @@ The test creates throwaway data, blocks HTTP connection attempts and checks prin
 | `src/followlens/demo.py` | Made-up data used in the demo. |
 | `tests/` | End-to-end tests with temporary files. |
 | `tools/benchmark.py` | Made-up data generation and CLI timing. |
-| `tools/build.py` | Builds the portable package from an explicit list of files. |
+| `tools/build.py` | Builds the portable package from an explicit list of files. Also prints the version (`--versao`) and the release notes (`--notas`). |
+| `tools/testar_seletor.py` | Manual check of the file picker on the current system. |
 
 Edit the files in `src/`. The build writes the current version's files to `dist/`. When you change `ReportRow`, also check how `web/report.js` reads the tuples and the no-JavaScript list. When you add modules or resources, update the list of entries in `tools/build.py`. For a new version, update the version in `src/followlens/__init__.py`, the version tests, the title of `docs/USO.md`, the screenshots and the changelog.
 
 The interface, the usage guide and the changelog are written in Brazilian Portuguese. Keep new interface text in Portuguese.
+
+## File picker
+
+The picker never runs inside the FollowLens process. A window hidden behind the terminal used to make the program look frozen, and Ctrl+C could not reach it. Now the terminal waits in short steps, so **Enter** closes the picker and asks for the path. A path typed or dragged into the terminal while the picker is open is used directly. On macOS and Linux, Ctrl+C works too; on Windows, cmd.exe would also ask to end the batch job, so the interface only mentions Enter. The unit tests in `tests/test_seletor.py` use fake dialogs and never open a window.
+
+Before a release, open the picker on each system you can reach. Check that the window appears in front of the terminal, that cancelling returns to the menu and that pressing Enter in the terminal closes it:
+
+```sh
+python3 tools/testar_seletor.py 4
+```
+
+On Linux there is also an end-to-end test with real windows. It needs an X session (Xvfb works), `xdotool`, `xclip`, `zenity`, `kdialog`, `python3-tk` and `pexpect`. The instructions are at the top of `tests/seletor_linux.py`.
+
+## Releases
+
+1. Update the version in `src/followlens/__init__.py`, the version tests, the title of `docs/USO.md`, the screenshots and `CHANGELOG.md`.
+2. Merge into `main` and wait for the tests on the three systems.
+3. Create and push an annotated tag such as `v1.1.6`. The **Rascunho da versão** workflow runs both test suites on the three systems, checks that the tag matches the code, builds and verifies the ZIP, adds a provenance attestation and opens a draft release with the changelog notes. Only the last job can write to the repository.
+4. Review the draft on the **Releases** page and publish it.
 
 ## Before opening a pull request
 

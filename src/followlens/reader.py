@@ -23,6 +23,7 @@ MAX_TOTAL = 128 * MIB
 MAX_RECORDS = 200_000
 MAX_FILES = 250_000
 MAX_PARTS = 2_000
+MAX_DEPTH = 8
 FILE_RX = re.compile(r"(" + "|".join(map(re.escape, KINDS)) + r")(?:_([0-9]+))?\.(json|html?)", re.I | re.ASCII)
 HINT = ("Escolha a exportação do Instagram em JSON com Seguidores e seguindo. "
         "Para comparar todas as contas, inclua todo o período.")
@@ -40,14 +41,21 @@ def is_link(info: os.stat_result) -> bool:
             bool(getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 1024)))
 
 
-def disk_entries(root: Path) -> Iterator[tuple[str, Path]]:
+def disk_entries(root: Path, depth: int = MAX_DEPTH) -> Iterator[tuple[str, Path]]:
     """Limita a profundidade e ignora pastas ocultas, junções e links."""
     root = root.resolve()
     pending = [(root, 0)]
     visited = 0
     while pending:
         folder, level = pending.pop()
-        with os.scandir(folder) as entries:
+        try:
+            listing = os.scandir(folder)
+        except PermissionError:
+            # Uma subpasta protegida não deve impedir a leitura das listas acessíveis.
+            if folder == root:
+                raise
+            continue
+        with listing as entries:
             for item in entries:
                 visited += 1
                 if visited > MAX_FILES:
@@ -57,7 +65,7 @@ def disk_entries(root: Path) -> Iterator[tuple[str, Path]]:
                 if item.is_symlink():
                     continue
                 if item.is_dir(follow_symlinks=False):
-                    if level < 8 and not is_link(item.stat(follow_symlinks=False)):
+                    if level < depth and not is_link(item.stat(follow_symlinks=False)):
                         pending.append((Path(item.path), level + 1))
                 elif FILE_RX.fullmatch(item.name):
                     info = item.stat(follow_symlinks=False)
@@ -84,10 +92,13 @@ def zip_entries(archive: zipfile.ZipFile) -> Iterator[tuple[str, zipfile.ZipInfo
             yield name, info
 
 
-def select_parts(entries: Iterable[tuple[str, Path | zipfile.ZipInfo]]) -> dict[str, list[Part]]:
-    """Uma execução corresponde a uma única conta e a uma única exportação."""
-    folder = None
-    parts: dict[str, list[Part]] = {kind: [] for kind in KINDS}
+def select_parts(entries: Iterable[tuple[str, Path | zipfile.ZipInfo]]) -> tuple[dict[str, list[Part]], int, str]:
+    """Uma execução corresponde a uma única conta e a uma única exportação.
+
+    Devolve as partes de uma única pasta, quantos arquivos de outras pastas ficaram de fora
+    e o caminho da pasta usada, relativo à seleção.
+    """
+    folders: dict[PurePosixPath, list[Part]] = {}
     found_html = False
     count = 0
     for name, obj in entries:
@@ -102,25 +113,31 @@ def select_parts(entries: Iterable[tuple[str, Path | zipfile.ZipInfo]]) -> dict[
         count += 1
         if count > MAX_PARTS or (number and len(number) > 6):
             raise ReportError("Há partes em excesso ou numeração inválida nas listas de conexões.")
-        kind = kind.lower()
         index = 1 if number is None else int(number)
-        if folder is None:
-            folder = path.parent
-        elif folder != path.parent:
+        folders.setdefault(path.parent, []).append(Part(kind.lower(), index, obj))
+    if not folders:
+        msg = ("As listas deste arquivo estão em HTML. " if found_html
+               else "Nenhuma lista de conexões foi encontrada. ")
+        raise ReportError(msg + HINT)
+    if len(folders) > 1:
+        # Outras áreas da exportação podem repetir nomes de arquivo. A pasta oficial
+        # das conexões tem prioridade. Sem ela, a escolha fica com o usuário.
+        official = [f for f in folders if f.name.casefold() == "followers_and_following"]
+        if len(official) != 1:
             raise ReportError(
                 "Há listas em mais de uma pasta. Selecione uma única pasta "
                 "followers_and_following para não misturar contas."
             )
-        parts[kind].append(Part(kind, index, obj))
-    if folder is None:
-        msg = ("As listas deste arquivo estão em HTML. " if found_html
-               else "Nenhuma lista de conexões foi encontrada. ")
-        raise ReportError(msg + HINT)
+    chosen = official[0] if len(folders) > 1 else next(iter(folders))
+    ignored = count - len(folders[chosen])
+    parts: dict[str, list[Part]] = {kind: [] for kind in KINDS}
+    for part in folders[chosen]:
+        parts[part.kind].append(part)
     for kind, items in parts.items():
         items.sort(key=lambda p: p.number)
         if len({p.number for p in items}) < len(items):
             raise ReportError(f"Há partes repetidas em {KINDS[kind]}. Use uma única exportação original.")
-    return parts
+    return parts, ignored, chosen.as_posix()
 
 
 @contextmanager
@@ -274,7 +291,8 @@ def read_kind(items: list[Part], archive: zipfile.ZipFile | None, budget: ReadBu
     return people, skipped, duplicates
 
 
-def read_lists(parts: dict[str, list[Part]], archive: zipfile.ZipFile | None) -> Results:
+def read_lists(selection: tuple[dict[str, list[Part]], int, str], archive: zipfile.ZipFile | None) -> Results:
+    parts, ignored, chosen = selection
     result = Results(dict.fromkeys(KINDS))
     missing = result.unavailable
     absent = []
@@ -314,15 +332,21 @@ def read_lists(parts: dict[str, list[Part]], archive: zipfile.ZipFile | None) ->
     result.warnings.extend(message for kind, message in missing.items() if parts[kind])
     if comparison_errors:
         result.warnings.append("Para comparar, inclua Seguidores e Seguindo de todo o período.")
+    if ignored:
+        files = ("1 arquivo de lista em outra pasta foi ignorado" if ignored == 1
+                 else f"{br(ignored)} arquivos de lista em outras pastas foram ignorados")
+        result.warnings.append(f"A análise usou só a pasta {chosen}. {files}.")
     return result
 
 
-def analyze(source: Path) -> Results:
+def analyze(source: Path, depth: int = MAX_DEPTH) -> Results:
     """Abre apenas o conteúdo das listas necessárias, sem extrair os outros dados."""
     if source.is_dir():
-        return read_lists(select_parts(disk_entries(source)), None)
+        return read_lists(select_parts(disk_entries(source, depth)), None)
     if not source.is_file():
         raise ReportError("O caminho informado não é um arquivo ZIP ou uma pasta de exportação.")
+    if source.suffix.lower() in {".html", ".htm"} and FILE_RX.fullmatch(source.name):
+        raise ReportError("As listas deste arquivo estão em HTML. " + HINT)
     if source.suffix.lower() in {".html", ".htm", ".json"}:
         raise ReportError("Selecione o ZIP original ou a pasta que contém as listas em JSON.")
     try:
