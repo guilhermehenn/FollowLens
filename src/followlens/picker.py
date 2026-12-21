@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -23,6 +24,10 @@ PICK_TITLE_FOLDER = "FollowLens · Escolha a pasta da exportação"
 PICK_MIN_CANCEL = 0.5
 # Um Enter repetido ao escolher a opção do menu não deve fechar o seletor recém-aberto.
 PICK_GRACE = 1.5
+# Intervalo entre as verificações do seletor e do teclado.
+PICK_POLL = 0.1
+# Tempo máximo para terminar de ler a saída depois que o seletor fechou.
+PICK_DRAIN = 5.0
 
 # O Tk roda em outro interpretador. Na versão portátil, o código precisa estar em texto.
 PICK_TK_SCRIPT = r'''
@@ -259,9 +264,22 @@ def _stop(process: subprocess.Popen) -> None:
     except OSError:
         pass
     try:
-        process.communicate(timeout=3)
+        process.wait(timeout=3)
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
+
+
+def _drain(stream, sink: list[bytes]) -> None:
+    """Lê um pipe do seletor até o fim, em uma thread, para a janela nunca travar ao escrever."""
+    try:
+        sink.append(stream.read())
+    except (OSError, ValueError):
+        pass
+    finally:
+        try:
+            stream.close()
+        except OSError:
+            pass
 
 
 def _allow_foreground(pid: int) -> None:
@@ -347,10 +365,14 @@ def run_picker(command: PickerCommand, keyboard: bool = False) -> Pick:
     """Aguarda o seletor em intervalos curtos.
 
     Assim Ctrl+C funciona também no Windows e, com keyboard, um Enter no terminal
-    fecha uma janela que ficou escondida.
+    fecha uma janela que ficou escondida. A espera usa poll e sleep, e não
+    communicate ou wait com prazo: no Windows, o Python 3.10 transforma o prazo
+    vencido de um Ctrl+C em espera sem fim, até a janela fechar.
     """
     started = time.monotonic()
     typed: list[str] = []
+    out_parts: list[bytes] = []
+    err_parts: list[bytes] = []
     try:
         process = subprocess.Popen(
             command.argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -359,22 +381,25 @@ def run_picker(command: PickerCommand, keyboard: bool = False) -> Pick:
     except (OSError, ValueError):
         return Pick("unavailable")
     try:
+        readers = [threading.Thread(target=_drain, args=(process.stdout, out_parts), daemon=True),
+                   threading.Thread(target=_drain, args=(process.stderr, err_parts), daemon=True)]
+        for reader in readers:
+            reader.start()
         _allow_foreground(process.pid)
-        while True:
-            try:
-                out, err = process.communicate(timeout=0.2)
-                break
-            except subprocess.TimeoutExpired:
-                if not keyboard:
-                    continue
-                grace = time.monotonic() - started < PICK_GRACE
-                # Na carência, um Enter repetido no menu é descartado sem eco.
-                line = keyboard_line(typed, echo=not grace)
-                if grace:
-                    typed.clear()
-                elif line is not None:
-                    _stop(process)
-                    return Pick("interrupted", line)
+        while process.poll() is None:
+            time.sleep(PICK_POLL)
+            if not keyboard:
+                continue
+            grace = time.monotonic() - started < PICK_GRACE
+            # Na carência, um Enter repetido no menu é descartado sem eco.
+            line = keyboard_line(typed, echo=not grace)
+            if grace:
+                typed.clear()
+            elif line is not None:
+                _stop(process)
+                return Pick("interrupted", line)
+        for reader in readers:
+            reader.join(PICK_DRAIN)
         if keyboard:
             discard_typeahead(typed)
     except KeyboardInterrupt:
@@ -383,6 +408,8 @@ def run_picker(command: PickerCommand, keyboard: bool = False) -> Pick:
     except BaseException:
         _stop(process)
         raise
+    out = b"".join(out_parts)
+    err = b"".join(err_parts)
     elapsed = time.monotonic() - started
     code = process.returncode
     if code == 0:

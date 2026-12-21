@@ -183,6 +183,19 @@ class RetornoDosDialogos(unittest.TestCase):
             time.sleep(2.8)
             self.assertFalse(marca.exists(), "o processo do seletor continuou vivo")
 
+    def test_ctrl_c_nao_depende_do_prazo_do_subprocess(self):
+        # No Windows, o Python 3.10 transforma o prazo vencido de communicate ou wait
+        # em espera sem fim quando o Ctrl+C chega. A espera do seletor não usa esse caminho.
+        original = subprocess.Popen._wait
+
+        def como_no_python_310(processo, timeout):
+            return original(processo, None if timeout is not None and timeout < 0 else timeout)
+
+        with mock.patch.object(subprocess.Popen, "_wait", como_no_python_310), \
+                mock.patch.object(subprocess.Popen, "communicate",
+                                  side_effect=AssertionError("communicate durante a espera do seletor")):
+            self.test_ctrl_c_encerra_o_seletor_sem_esperar_a_janela()
+
     def test_enter_no_terminal_fecha_o_seletor_depois_da_carencia(self):
         linhas = iter([""] * 1000)
         espera = "import time; time.sleep(20)"
